@@ -1,0 +1,339 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Our Memories ♡</title>
+
+<style>
+* {box-sizing:border-box}
+
+body {
+ margin:0;
+ min-height:100vh;
+ background:linear-gradient(135deg,#f8e7ed,#eadce9,#f7e9df);
+ color:#745466;
+ font-family:Georgia,serif;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ text-align:center;
+}
+
+.screen {
+ display:none;
+ width:100%;
+ max-width:500px;
+ min-height:100vh;
+ padding:30px 22px;
+ flex-direction:column;
+ justify-content:center;
+ align-items:center;
+ animation:fade .7s ease;
+}
+
+.active {display:flex}
+
+@keyframes fade {
+ from {opacity:0;transform:translateY(15px)}
+ to {opacity:1;transform:translateY(0)}
+}
+
+h1 {font-size:39px;margin:15px 0}
+p {line-height:1.8}
+
+button {
+ border:none;
+ border-radius:30px;
+ padding:13px 30px;
+ margin:8px;
+ background:#b77e99;
+ color:white;
+ font-size:15px;
+ cursor:pointer;
+}
+
+button:hover {background:#98617c}
+
+.photo {
+ width:100%;
+ max-width:340px;
+ height:390px;
+ object-fit:contain;
+ background:white;
+ padding:10px;
+ box-shadow:0 12px 35px #79586b30;
+ margin:22px 0;
+ cursor:zoom-in;
+ transition:transform .2s;
+}
+
+.photo:active {
+ transform:scale(.97);
+}
+
+.counter {
+ letter-spacing:3px;
+ font-size:12px;
+}
+
+.caption {font-size:23px}
+
+.dots {font-size:13px;color:#a77d94}
+
+/* ระบบขยายรูป */
+.lightbox {
+ display:none;
+ position:fixed;
+ inset:0;
+ z-index:9999;
+ background:rgba(20,15,25,.94);
+ justify-content:center;
+ align-items:center;
+ padding:15px;
+ cursor:zoom-out;
+}
+
+.lightbox.active {
+ display:flex;
+}
+
+.lightbox img {
+ max-width:95%;
+ max-height:90vh;
+ object-fit:contain;
+ background:white;
+ padding:7px;
+ border-radius:4px;
+ box-shadow:0 10px 40px #0008;
+ animation:zoom .3s ease;
+}
+
+@keyframes zoom {
+ from {
+  transform:scale(.8);
+  opacity:0;
+ }
+ to {
+  transform:scale(1);
+  opacity:1;
+ }
+}
+
+.close-hint {
+ position:absolute;
+ bottom:25px;
+ color:white;
+ font-size:13px;
+ letter-spacing:1px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- หน้าเปิดเว็บไซต์ -->
+<section class="screen active" id="home">
+
+ <div style="font-size:65px">♡</div>
+
+ <p>ความทรงจำของพวกเราที่มีด้วยกันเท่าที่เราจะหามาได้</p>
+
+ <h1>เธอยังจำได้รึเปล่า</h1>
+
+ <p>ถึงที่แคปไว้จะไม่เยอะแต่มันก็เต็มไปด้วยความทรงจำ</p>
+
+ <p>เรื่องราวตลอดทั้งปี<br>
+ ที่อยากให้เธอได้ย้อนกลับมาดู</p>
+
+ <button onclick="start()">เปิดความทรงจำ ♡</button>
+
+ <p style="font-size:12px">A little piece of our year · 2026</p>
+
+</section>
+
+
+<!-- หน้าความทรงจำ 19 รูป -->
+<section class="screen" id="memory">
+
+ <p class="counter" id="counter">MEMORY 01 / 19</p>
+
+ <h1 style="font-size:28px">ยังจำได้รึเปล่า? ♡</h1>
+
+ <img
+  class="photo"
+  id="photo"
+  src="images/1.jpg"
+  alt="Our memory"
+  onclick="openPhoto()"
+ >
+
+ <div class="caption" id="caption"></div>
+
+ <p id="description"></p>
+
+ <div class="dots" id="dots">♡</div>
+
+ <p style="font-size:12px;opacity:.7">
+  แตะที่รูปเพื่อขยายดูภาพ ♡
+ </p>
+
+ <div>
+  <button onclick="previous()">← Back</button>
+  <button onclick="next()">Next →</button>
+ </div>
+
+</section>
+
+
+<!-- หน้าสุดท้าย -->
+<section class="screen" id="ending">
+
+ <div style="font-size:70px">💗</div>
+
+ <h1>นี่คือเรื่องราวการเดินทางของเราในปีนี้</h1>
+
+ <p>
+  19 รูปภาพ<br>
+  1ล้านความทรงจำ<br>
+  และอีกนับไม่ถ้วนที่อยู่ในใจ
+ </p>
+
+ <h2>ขอบคุณสำหรับที่ผ่านมานะครับ ♡</h2>
+
+ <p>ขอบคุณที่ทำให้ปีนี้มีความหมาย</p>
+
+ <p>รักแกนะยุย</p>
+
+ <button onclick="restart()">ย้อนกลับไปดูอีกครั้ง</button>
+
+</section>
+
+
+<!-- หน้าขยายรูป -->
+<div class="lightbox" id="lightbox" onclick="closePhoto()">
+
+ <img
+  id="largePhoto"
+  src=""
+  alt="Full size memory"
+  onclick="event.stopPropagation()"
+ >
+
+ <div class="close-hint">แตะด้านนอกเพื่อปิด ✕</div>
+
+</div>
+
+
+<script>
+
+const memories = [
+ ["เราชอบเป็นคนส่งแกเข้านอน","ไม่รู้ว่าแกรู้รึเปล่าว่าคำว่า หลับไม่ฝัน มันคือการบอกรักอย่างนึง ♡"],
+ ["หรือไม่ก็แกจะเป็นคนที่หนีเราไปนอนก่อนละทิ้งเราไว้","แกน่ารักดีนะตอนงัวเงียอะ ♡"],
+ ["จำได้รึเปล่าว่าทำไมเราถึงมีรูปนี้","มันคือตอนที่เราแคปรูปตัวละครแกละเอาไปทำคลิปเต้นแต่เราหาไม่เจอแล้วอะ"],
+ ["ตัวนี้ก็ด้วย","มันน่าจะอยู่ในดิสเมเปิลแต่เราออกมาแล้ว"],
+ ["อันนี้เราจำได้ดี","เราาช่วยแกพาเววละก็มานั่งคุยกันเรื่องคะน้าคู่ละแกก็เปิดกาชานักฆสัตว์ได้ครบชุด"],
+ ["กอดๆ","ถึงแกจะชอบวิ่งหนีเราแต่ก็ยอมให้ถ่ายรูปด้วยตลอดแม่คนซึน :3"],
+ ["เราถ่ายรูปคู่กันเยอะมากเลยนะ","แต่ส่วนใหญ่มันอยู่ในดิสเมเปิลละเราไม่อยากกลับเข้าไปอีกแล้ว"],
+ ["ช่วงที่เราทำงานดึกแล้วก็เจอแกชอบอยู่ฝืนฟาร์ม","ยิ่งดึกๆแกเบลอละช่วงนั้นหน้าหนาวด้วยกลัวแกไม่สบายจัง"],
+ ["อันนี้ตลก5555","รูปตอนช่วงที่ยังเล่นเกมกะหวายอยู่5555"],
+ ["ถึงเราจะไม่ได้พพิมพ์อะไรแต่อ่านอยู่ตลอดนะ","ไอ่เด็กดื่ดที่ป่วยง่ายแล้วไม่ยอใพักผ่อนอะ"],
+ ["อันนี้โดนจับได้หลังจากวิ่งหนีเราละพอแล้ว","เริ่มไม่มีอะไรให้เขียนแล้วสิ"],
+ ["รูปนี้น่ารักแกยอมทำตามที่เราขอตลอด","เวลาขอถ่ายรูปหรือโพสท่าอะไรแกก็ยอมทำตามตลอดเก่งมากๆ"],
+ ["อันนี้ตอนเราพาแกไปลงอาร์โนล์เสร็จ","วุ่นวายมากจำได้เพราะเราเห็นบอสไม่เหมือนกันละก็กำลังคุยกันเรื่องบิ้วของ"],
+ ["รูปนี้ตอนไปลงรีจิสกัน","จำได้ว่าไปกะแกละของที่เราอยากได้มันตกเลยก้มกราบเท้า5555(หอมมาก)"],
+ ["อันนี้ตอนเราช่วยแกเลือกชุดพาลาดินที่เราบิ้วให้","เราชอบตาสีม่วงของตัวนี้มากเลยมันดูดึงดูดมากละชอบที่แกใช้ของที่เราเลือกให้"],
+ ["อันนี้ก็เลือกชุดอีกแล้ว","คุยกะว่าทำหนักหรือเบาดีละเหมือนแกจะเลือกเบาไปเพราะหนักละผ้ามันลอยละไม่สวย"],
+ ["ถ่ายรูปรวม","แกลากเราไปถ่ายให้เพราะมันเป็นโอเชี่ยนครบทุกสีละมันสวยมาก"],
+ ["อันนี้เอ่อ...","เหมือนคิดผิดที่เอาไปเผยแพร่ให้5555"],
+ ["ละก็อุ๊ย...","ทำรูปหลุดๆๆมากจากไหนไม่รู้ๆๆๆ ♡"]
+];
+
+let current = 0;
+
+function show(id) {
+ document.querySelectorAll(".screen").forEach(s=>{
+  s.classList.remove("active");
+ });
+ document.getElementById(id).classList.add("active");
+}
+
+function start() {
+ current = 0;
+ show("memory");
+ render();
+}
+
+function render() {
+
+ document.getElementById("photo").src =
+ "images/" + (current+1) + ".jpg";
+
+ document.getElementById("counter").textContent =
+ "MEMORY " + String(current+1).padStart(2,"0") + " / 19";
+
+ document.getElementById("caption").textContent =
+ memories[current][0];
+
+ document.getElementById("description").textContent =
+ memories[current][1];
+
+ document.getElementById("dots").textContent =
+ "♡ ".repeat(current+1);
+
+}
+
+function next() {
+ closePhoto();
+
+ if(current < 18) {
+  current++;
+  render();
+ } else {
+  show("ending");
+ }
+}
+
+function previous() {
+ closePhoto();
+
+ if(current > 0) {
+  current--;
+  render();
+ } else {
+  show("home");
+ }
+}
+
+function restart() {
+ current = 0;
+ show("memory");
+ render();
+}
+
+/* เปิดรูปใหญ่ */
+function openPhoto() {
+ const photo = document.getElementById("photo");
+
+ document.getElementById("largePhoto").src = photo.src;
+
+ document.getElementById("lightbox").classList.add("active");
+}
+
+/* ปิดรูปใหญ่ */
+function closePhoto() {
+ document.getElementById("lightbox").classList.remove("active");
+}
+
+/* กด ESC เพื่อปิดรูป */
+document.addEventListener("keydown",function(e) {
+ if(e.key === "Escape") {
+  closePhoto();
+ }
+});
+
+</script>
+
+</body>
+</html>
