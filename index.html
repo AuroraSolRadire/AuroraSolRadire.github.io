@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Our Memories ♡</title>
 
 <style>
@@ -69,9 +70,7 @@ button:hover {background:#98617c}
  transition:transform .2s;
 }
 
-.photo:active {
- transform:scale(.97);
-}
+.photo:active {transform:scale(.97)}
 
 .counter {
  letter-spacing:3px;
@@ -82,7 +81,6 @@ button:hover {background:#98617c}
 
 .dots {font-size:13px;color:#a77d94}
 
-/* ระบบขยายรูป */
 .lightbox {
  display:none;
  position:fixed;
@@ -95,9 +93,7 @@ button:hover {background:#98617c}
  cursor:zoom-out;
 }
 
-.lightbox.active {
- display:flex;
-}
+.lightbox.active {display:flex}
 
 .lightbox img {
  max-width:95%;
@@ -111,14 +107,8 @@ button:hover {background:#98617c}
 }
 
 @keyframes zoom {
- from {
-  transform:scale(.8);
-  opacity:0;
- }
- to {
-  transform:scale(1);
-  opacity:1;
- }
+ from {transform:scale(.8);opacity:0}
+ to {transform:scale(1);opacity:1}
 }
 
 .close-hint {
@@ -128,12 +118,68 @@ button:hover {background:#98617c}
  font-size:13px;
  letter-spacing:1px;
 }
+
+.music-player {
+ position:fixed;
+ bottom:12px;
+ right:12px;
+ z-index:1000;
+ width:190px;
+ padding:12px;
+ background:rgba(255,240,246,.97);
+ border:1px solid #e8cbd9;
+ border-radius:16px;
+ box-shadow:0 4px 18px #79586b30;
+}
+
+.music-title {
+ font-size:12px;
+ margin:0 0 8px;
+}
+
+.music-controls {
+ display:flex;
+ justify-content:center;
+ align-items:center;
+}
+
+.music-controls button {
+ margin:0;
+ padding:8px 16px;
+ font-size:12px;
+}
+
+.volume {
+ width:100%;
+ accent-color:#b77e99;
+}
+
+.music-status {
+ font-size:11px;
+ margin:7px 0 0;
+ line-height:1.5;
+}
+
+#yt-player {
+ position:fixed;
+ width:200px;
+ height:200px;
+ left:-1000px;
+ top:0;
+}
+
+@media(max-width:400px) {
+ .music-player {
+  width:160px;
+  bottom:8px;
+  right:8px;
+ }
+}
 </style>
 </head>
 
 <body>
 
-<!-- หน้าเปิดเว็บไซต์ -->
 <section class="screen active" id="home">
 
  <div style="font-size:65px">♡</div>
@@ -153,21 +199,17 @@ button:hover {background:#98617c}
 
 </section>
 
-
-<!-- หน้าความทรงจำ 19 รูป -->
 <section class="screen" id="memory">
 
  <p class="counter" id="counter">MEMORY 01 / 19</p>
 
  <h1 style="font-size:28px">ยังจำได้รึเปล่า? ♡</h1>
 
- <img
-  class="photo"
+ <img class="photo"
   id="photo"
   src="images/1.jpg"
   alt="Our memory"
-  onclick="openPhoto()"
- >
+  onclick="openPhoto()">
 
  <div class="caption" id="caption"></div>
 
@@ -186,8 +228,6 @@ button:hover {background:#98617c}
 
 </section>
 
-
-<!-- หน้าสุดท้าย -->
 <section class="screen" id="ending">
 
  <div style="font-size:70px">💗</div>
@@ -210,24 +250,46 @@ button:hover {background:#98617c}
 
 </section>
 
-
-<!-- หน้าขยายรูป -->
 <div class="lightbox" id="lightbox" onclick="closePhoto()">
 
- <img
-  id="largePhoto"
+ <img id="largePhoto"
   src=""
   alt="Full size memory"
-  onclick="event.stopPropagation()"
- >
+  onclick="event.stopPropagation()">
 
  <div class="close-hint">แตะด้านนอกเพื่อปิด ✕</div>
 
 </div>
 
+<div class="music-player">
+
+ <p class="music-title">♫ เพลงประกอบความทรงจำ ♡</p>
+
+ <div class="music-controls">
+  <button id="playButton" onclick="toggleMusic()">
+   ▶ Play
+  </button>
+ </div>
+
+ <p class="music-status" id="musicStatus">
+  กำลังเตรียมเพลง...
+ </p>
+
+ <input class="volume"
+  type="range"
+  min="0"
+  max="100"
+  value="70"
+  oninput="changeVolume(this.value)"
+  aria-label="ระดับเสียง">
+
+</div>
+
+<div id="yt-player"></div>
 
 <script>
 
+/* ข้อมูลความทรงจำ */
 const memories = [
  ["เราชอบเป็นคนส่งแกเข้านอน","ไม่รู้ว่าแกรู้รึเปล่าว่าคำว่า หลับไม่ฝัน มันคือการบอกรักอย่างนึง ♡"],
  ["หรือไม่ก็แกจะเป็นคนที่หนีเราไปนอนก่อนละทิ้งเราไว้","แกน่ารักดีนะตอนงัวเงียอะ ♡"],
@@ -251,7 +313,14 @@ const memories = [
 ];
 
 let current = 0;
+let ytPlayer = null;
+let playerReady = false;
+let playWhenReady = false;
+let isPlaying = false;
+let savedVolume = 70;
+let apiFailed = false;
 
+/* เปลี่ยนหน้า */
 function show(id) {
  document.querySelectorAll(".screen").forEach(s=>{
   s.classList.remove("active");
@@ -259,12 +328,24 @@ function show(id) {
  document.getElementById(id).classList.add("active");
 }
 
+/* เริ่มความทรงจำ */
 function start() {
+
  current = 0;
  show("memory");
  render();
+
+ if(playerReady) {
+  ytPlayer.playVideo();
+ } else if(!apiFailed) {
+  playWhenReady = true;
+  document.getElementById("musicStatus").textContent =
+   "กำลังโหลดเพลง...";
+ }
+
 }
 
+/* แสดงรูป */
 function render() {
 
  document.getElementById("photo").src =
@@ -284,18 +365,23 @@ function render() {
 
 }
 
+/* รูปถัดไป */
 function next() {
+
  closePhoto();
 
- if(current < 18) {
+ if(current < memories.length - 1) {
   current++;
   render();
  } else {
   show("ending");
  }
+
 }
 
+/* รูปก่อนหน้า */
 function previous() {
+
  closePhoto();
 
  if(current > 0) {
@@ -304,34 +390,213 @@ function previous() {
  } else {
   show("home");
  }
+
 }
 
+/* เริ่มใหม่ */
 function restart() {
  current = 0;
  show("memory");
  render();
 }
 
-/* เปิดรูปใหญ่ */
+/* ขยายรูป */
 function openPhoto() {
+
  const photo = document.getElementById("photo");
 
  document.getElementById("largePhoto").src = photo.src;
 
  document.getElementById("lightbox").classList.add("active");
+
 }
 
-/* ปิดรูปใหญ่ */
+/* ปิดรูป */
 function closePhoto() {
  document.getElementById("lightbox").classList.remove("active");
 }
 
-/* กด ESC เพื่อปิดรูป */
+/* ปิดรูปด้วย ESC */
 document.addEventListener("keydown",function(e) {
- if(e.key === "Escape") {
-  closePhoto();
- }
+ if(e.key === "Escape") closePhoto();
 });
+
+/* โหลด YouTube API */
+const tag = document.createElement("script");
+
+tag.src = "https://www.youtube.com/iframe_api";
+tag.async = true;
+
+tag.onerror = function() {
+
+ apiFailed = true;
+ playWhenReady = false;
+
+ document.getElementById("musicStatus").textContent =
+  "โหลด YouTube ไม่สำเร็จ กรุณาลองใหม่";
+
+};
+
+document.head.appendChild(tag);
+
+/* สร้าง YouTube Player */
+function onYouTubeIframeAPIReady() {
+
+ const playerVars = {
+  autoplay: 0,
+  controls: 1,
+  playsinline: 1,
+  rel: 0,
+  enablejsapi: 1
+ };
+
+ if(location.protocol === "https:" ||
+    location.protocol === "http:") {
+  playerVars.origin = location.origin;
+ }
+
+ ytPlayer = new YT.Player("yt-player", {
+
+  videoId: "UHpJzCd_lXo",
+
+  playerVars: playerVars,
+
+  events: {
+
+   onReady: function(event) {
+
+    playerReady = true;
+
+    event.target.setVolume(savedVolume);
+
+    document.getElementById("musicStatus").textContent =
+     "พร้อมเล่นเพลงแล้ว ♡";
+
+    if(playWhenReady) {
+     playWhenReady = false;
+     event.target.playVideo();
+    }
+
+   },
+
+   onStateChange: function(event) {
+
+    if(event.data === YT.PlayerState.PLAYING) {
+
+     isPlaying = true;
+     updateMusicButton("❚❚ Pause");
+
+     document.getElementById("musicStatus").textContent =
+      "กำลังเล่นเพลง ♡";
+
+    }
+
+    if(event.data === YT.PlayerState.PAUSED ||
+       event.data === YT.PlayerState.ENDED) {
+
+     isPlaying = false;
+     updateMusicButton("▶ Play");
+
+     document.getElementById("musicStatus").textContent =
+      "หยุดเล่นเพลง";
+
+    }
+
+    if(event.data === YT.PlayerState.BUFFERING) {
+
+     document.getElementById("musicStatus").textContent =
+      "กำลังโหลดเพลง...";
+
+    }
+
+   },
+
+   onError: function(event) {
+
+    isPlaying = false;
+    playWhenReady = false;
+
+    updateMusicButton("▶ Play");
+
+    let message = "เกิดข้อผิดพลาดในการเล่นเพลง";
+
+    if(event.data === 153) {
+     message = "YouTube ไม่ได้รับข้อมูล Referer กรุณาเปิดเว็บไซต์ผ่าน HTTPS";
+    } else if(event.data === 150 || event.data === 101) {
+     message = "วิดีโอนี้ไม่อนุญาตให้เล่นบนเว็บไซต์อื่น";
+    } else if(event.data === 2) {
+     message = "รหัสวิดีโอไม่ถูกต้อง";
+    }
+
+    document.getElementById("musicStatus").textContent =
+     message + " (รหัส " + event.data + ")";
+
+   }
+
+  }
+
+ });
+
+}
+
+/* ปุ่มเล่น / หยุดเพลง */
+function toggleMusic() {
+
+ if(!playerReady) {
+
+  if(apiFailed) {
+   document.getElementById("musicStatus").textContent =
+    "โหลด YouTube ไม่สำเร็จ";
+   return;
+  }
+
+  playWhenReady = true;
+
+  document.getElementById("musicStatus").textContent =
+   "กำลังรอ YouTube โหลด...";
+
+  return;
+
+ }
+
+ if(isPlaying) {
+  ytPlayer.pauseVideo();
+ } else {
+  ytPlayer.playVideo();
+ }
+
+}
+
+/* เปลี่ยนระดับเสียง */
+function changeVolume(value) {
+
+ savedVolume = Number(value);
+
+ if(playerReady) {
+  ytPlayer.setVolume(savedVolume);
+ }
+
+}
+
+/* เปลี่ยนปุ่มเพลง */
+function updateMusicButton(text) {
+ document.getElementById("playButton").textContent = text;
+}
+
+/* ตรวจสอบว่าโหลดนานเกินไปหรือไม่ */
+setTimeout(function() {
+
+ if(!playerReady && !apiFailed) {
+
+  apiFailed = true;
+  playWhenReady = false;
+
+  document.getElementById("musicStatus").textContent =
+   "โหลดเพลงไม่สำเร็จ ลองรีเฟรชเว็บไซต์";
+
+ }
+
+},12000);
 
 </script>
 
